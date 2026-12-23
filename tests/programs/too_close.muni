@@ -1,0 +1,12 @@
+// The step is larger than the room that `requires` leaves.
+agent TooClose {
+  state: observed.seeing
+  intent: aligned.exploring
+  sense gap: length in 0m..5m drift 10cm
+  start when gap >= 1m
+  reflex back { gap += 15cm }
+  action near(step: length in 0cm..30cm) requires gap >= 1.2m { gap -= step }
+  fallback back
+  perceive space { when gap > 1.2m { intend near } }
+  invariant room { assert gap >= 1m }
+}
