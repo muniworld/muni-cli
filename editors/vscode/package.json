@@ -1,0 +1,24 @@
+{
+  "name": "muni",
+  "displayName": "Muni",
+  "description": "Colors, comments and brackets for the Muni language",
+  "version": "0.1.0",
+  "publisher": "muni-lang",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/softkid/muni-cli" },
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "muni",
+        "aliases": ["Muni"],
+        "extensions": [".muni"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      { "language": "muni", "scopeName": "source.muni", "path": "./syntaxes/muni.tmLanguage.json" }
+    ]
+  }
+}

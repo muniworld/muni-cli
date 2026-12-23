@@ -1,0 +1,127 @@
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::{Command, Output, Stdio};
+
+fn muni(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_muni")).args(args).output().unwrap()
+}
+fn out(o: &Output) -> String {
+    String::from_utf8(o.stdout.clone()).unwrap()
+}
+fn err(o: &Output) -> String {
+    String::from_utf8(o.stderr.clone()).unwrap()
+}
+fn temp(name: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_file(&dir);
+    dir
+}
+
+const TOO_CLOSE: &str = "tests/programs/too_close.muni";
+
+#[test]
+fn a_new_program_can_be_checked_and_run() {
+    let file = temp("new.muni");
+    let f = file.to_str().unwrap();
+    assert!(muni(&["new", f]).status.success());
+    // Never overwrites.
+    assert_eq!(muni(&["new", f]).status.code(), Some(2));
+    let o = muni(&["check", f, "--proofs"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("proved: `distance(self, human) >= 1m` holds after `come_closer`"), "{}", out(&o));
+
+    let trace = temp("new.jsonl");
+    let o = muni(&["run", f, "--ticks", "200", "--world", "worst", "--set", "distance(self, human)=4m", "--trace", trace.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("invariants always held") && out(&o).contains("come_closer(step="), "{}", out(&o));
+    let lines = std::fs::read_to_string(trace).unwrap();
+    assert_eq!(lines.lines().count(), 200);
+    let first: serde_json::Value = serde_json::from_str(lines.lines().next().unwrap()).unwrap();
+    assert_eq!(first["values"]["distance(self, human)"], 4.0);
+}
+
+#[test]
+fn an_unsafe_program_is_explained_and_does_not_run() {
+    let o = muni(&["check", TOO_CLOSE]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("counterexample: ") && err(&o).contains("too_close.muni:"), "{}", err(&o));
+    let o = muni(&["run", TOO_CLOSE]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(out(&o).contains("will not run") && !out(&o).contains("->"));
+}
+
+#[test]
+fn mistakes_on_the_command_line_are_explained() {
+    let file = temp("mistakes.muni");
+    let f = file.to_str().unwrap();
+    muni(&["new", f]);
+    for (args, message) in [
+        (vec!["fly"], "unknown command `fly`"),
+        (vec!["check"], "which file"),
+        (vec!["check", "/no/such.muni"], "cannot read"),
+        (vec!["run", f, "--tikcs", "3"], "unknown option `--tikcs`"),
+        (vec!["run", f, "--ticks", "many"], "whole number"),
+        (vec!["run", f, "--set", "distance(self, human)=4N"], "is a length"),
+        (vec!["run", f, "--set", "mood=1"], "does not sense `mood`"),
+        (vec!["run", f, "--set", "distance(self, human)=0.5m"], "is not true"),
+        (vec!["run", f, "--set", "distance(self, human)=9m"], "is not true"),
+        (vec!["run", f, "--engine", "/no/such/engine"], "cannot start the engine"),
+        (vec!["run", f, "--agent", "Nobody"], "no agent `Nobody`"),
+    ] {
+        let o = muni(&args);
+        assert_eq!(o.status.code(), Some(2), "{args:?}");
+        assert!(err(&o).contains(message), "{args:?}: {}", err(&o));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_engine_that_crashes_does_not_stop_the_run() {
+    let file = temp("engine.muni");
+    let f = file.to_str().unwrap();
+    muni(&["new", f]);
+    let engine = temp("engine.sh");
+    std::fs::write(&engine, "read l; echo '{\"type\":\"hello\",\"protocol\":1,\"name\":\"flaky\"}'; read l; exit 1\n").unwrap();
+    let o = muni(&["run", f, "--ticks", "20", "--set", "distance(self, human)=4m", "--engine", &format!("sh {}", engine.display())]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("flaky") && out(&o).contains("20 fallbacks"), "{}", out(&o));
+    assert!(err(&o).contains("engine was stopped"), "{}", err(&o));
+}
+
+#[test]
+fn the_language_server_reports_errors_and_explains_intents() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_muni"))
+        .arg("lsp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let doc = serde_json::json!({ "uri": "file:///a.muni", "text": "// first line\nagent A { state: observed.seeing intent: risk.bias }" });
+    // The editor counts the robot as two units, although it is one character.
+    let line = "agent B { perceive p { when x is sensed with \"🤖\" oops";
+    let column = line[..line.find("oops").unwrap()].encode_utf16().count();
+    let emoji = serde_json::json!({ "uri": "file:///b.muni", "text": line });
+    let messages = [
+        serde_json::json!({ "id": 1, "method": "initialize", "params": {} }),
+        serde_json::json!({ "method": "textDocument/didOpen", "params": { "textDocument": doc } }),
+        serde_json::json!({ "method": "textDocument/didOpen", "params": { "textDocument": emoji } }),
+        serde_json::json!({ "id": 2, "method": "textDocument/hover", "params": {
+            "textDocument": { "uri": "file:///a.muni" }, "position": { "line": 1, "character": 22 } } }),
+        serde_json::json!({ "id": 3, "method": "no/such", "params": {} }),
+        serde_json::json!({ "id": 4, "method": "shutdown" }),
+        serde_json::json!({ "method": "exit" }),
+    ];
+    let mut stdin = child.stdin.take().unwrap();
+    for m in messages {
+        let body = m.to_string();
+        write!(stdin, "Content-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+    }
+    drop(stdin);
+    let o = child.wait_with_output().unwrap();
+    assert!(o.status.success());
+    let text = out(&o);
+    assert!(text.contains("must be constructive") && text.contains(r#""start":{"character":41,"line":1}"#), "{text}");
+    assert!(text.contains(&format!(r#""start":{{"character":{column},"line":0}}"#)), "{column}: {text}");
+    assert!(text.contains("**observed.seeing**: visual input"), "{text}");
+    assert!(text.contains("no such method"), "{text}");
+}
