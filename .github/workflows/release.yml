@@ -1,0 +1,89 @@
+# Builds `muni` for every platform. A tag such as v1.0.0 also makes a release of it.
+name: Binaries
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/release.yml", "install.sh"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
+      - run: cargo build --locked --release --target "$TARGET"
+      - name: Try it
+        run: |
+          exe=target/$TARGET/release/muni
+          "$exe" --version
+          "$exe" new try.muni
+          "$exe" run try.muni --world worst --quiet
+      - name: Pack it
+        run: |
+          mkdir muni out
+          cp README.md LICENSE muni/
+          cp target/$TARGET/release/muni* muni/ 2>/dev/null || true
+          rm -f muni/*.d muni/*.pdb
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "out/muni-$TARGET.zip" muni > /dev/null
+          else
+            tar czf "out/muni-$TARGET.tar.gz" muni
+          fi
+          ls -l muni out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muni-${{ matrix.target }}
+          path: out/*
+  install:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: The installer works with these files
+        run: |
+          (cd files && sha256sum muni-* > SHA256SUMS && cat SHA256SUMS)
+          python3 -m http.server 8000 --directory files > /dev/null 2>&1 &
+          sleep 1
+          MUNI_FROM=http://localhost:8000 MUNI_BIN="$PWD/bin" sh install.sh
+          bin/muni --version
+          echo "0000000000000000000000000000000000000000000000000000000000000000  muni-x86_64-unknown-linux-musl.tar.gz" > files/SHA256SUMS
+          ! MUNI_FROM=http://localhost:8000 MUNI_BIN="$PWD/bad" sh install.sh
+          test ! -e bad/muni
+  release:
+    needs: [build, install]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: cd files && sha256sum muni-* > SHA256SUMS && cat SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" files/* --generate-notes --title "muni ${GITHUB_REF_NAME#v}"
