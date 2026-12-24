@@ -17,13 +17,21 @@
 
 The `muni` command checks, runs and helps you edit programs in [Muni](https://github.com/muniworld/muni), a language for agents in which intuition suggests and proof decides.
 
-The picture shows the [playground](https://github.com/muniworld/muni/tree/main/playground), which has the same compiler inside.
+The picture shows the [playground](https://muniworld.github.io/muni/), which has the same compiler inside.
 
 ![A program is proved. After one number changes, it is rejected with a situation in which it would fail.](https://raw.githubusercontent.com/muniworld/muni/main/assets/demo.gif)
 
 ## Install
 
-You need [Rust](https://rustup.rs) 1.82 or later.
+On Linux and macOS, this puts `muni` in `~/.local/bin`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/muniworld/muni-cli/main/install.sh | sh
+```
+
+On Windows, download `muni-x86_64-pc-windows-msvc.zip` from the [latest release](https://github.com/muniworld/muni-cli/releases/latest) and put `muni.exe` in a folder on your `PATH`.
+
+You can also build it yourself with [Rust](https://rustup.rs) 1.82 or later:
 
 ```bash
 cargo install --git https://github.com/muniworld/muni-cli
