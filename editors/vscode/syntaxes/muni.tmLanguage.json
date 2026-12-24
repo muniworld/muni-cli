@@ -5,7 +5,7 @@
     { "name": "comment.line.double-slash.muni", "match": "//.*$" },
     { "name": "string.quoted.double.muni", "match": "\"[^\"\\n]*\"" },
     {
-      "match": "\\b(agent|action|reflex|perceive|symbol|invariant|goal|const)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "match": "\\b(agent|action|reflex|perceive|symbol|invariant|goal|const|part)\\s+([A-Za-z_][A-Za-z0-9_]*)",
       "captures": {
         "1": { "name": "keyword.declaration.muni" },
         "2": { "name": "entity.name.function.muni" }
@@ -21,11 +21,11 @@
     { "name": "storage.modifier.muni", "match": "\\b(gently|calmly|firmly)\\b(?=\\s*\\.)" },
     {
       "name": "keyword.control.muni",
-      "match": "\\b(state|intent|confidence|tick|sense|var|start|fallback|when|intend|assert|prefer|requires|and|is|sensed|with|in|drift|from|trials)\\b"
+      "match": "\\b(state|intent|confidence|tick|sense|var|start|fallback|when|intend|assert|prefer|requires|and|is|sensed|with|in|drift|from|trials|guard|use)\\b"
     },
     {
       "name": "support.type.muni",
-      "match": "\\b(ratio|length|mass|time|angle|speed|acceleration|turn_rate|force|torque)\\b(?=\\s*(in|=))"
+      "match": "\\b(ratio|length|mass|time|angle|speed|acceleration|turn_rate|force|torque|name)\\b(?=\\s*(in|=|,|\\)))"
     },
     { "name": "constant.numeric.muni", "match": "\\b[0-9]+(\\.[0-9]+)?(m/s2|m/s|cm/s|deg/s|[A-Za-z]+|%)?" },
     { "name": "keyword.operator.muni", "match": "\\+=|-=|==|>=|<=|\\.\\.|[-+*/=<>]" }

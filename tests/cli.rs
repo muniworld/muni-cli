@@ -74,6 +74,27 @@ fn mistakes_on_the_command_line_are_explained() {
     }
 }
 
+#[test]
+fn the_standard_library_can_be_listed_and_used() {
+    let all = out(&muni(&["parts"]));
+    assert!(all.contains("std.space.keep_distance\n  Never lets anyone"), "{all}");
+    for name in ["keep_distance", "std.space.keep_distance"] {
+        let one = out(&muni(&["parts", name]));
+        assert!(one.contains("part keep_distance(") && !one.contains("part approach("), "{one}");
+    }
+    let o = muni(&["parts", "keep_distanc"]);
+    assert!(o.status.code() == Some(2) && err(&o).contains("did you mean `keep_distance`"), "{}", err(&o));
+
+    let file = temp("parts.muni");
+    let agent = "agent A { state: observed.seeing intent: aligned.careful tick: 100ms\n";
+    std::fs::write(&file, format!("{agent}use std.space.keep_distance(other = human) }}")).unwrap();
+    let o = muni(&["run", file.to_str().unwrap(), "--world", "worst", "--ticks", "100"]);
+    assert!(o.status.success() && out(&o).contains("invariants always held"), "{}{}", out(&o), err(&o));
+    std::fs::write(&file, format!("{agent}use std.space.keep_distance(other = human, nearest = 6m) }}")).unwrap();
+    let o = muni(&["check", file.to_str().unwrap()]);
+    assert!(o.status.code() == Some(1) && err(&o).contains("this is inside `std.space.keep_distance`"), "{}", err(&o));
+}
+
 #[cfg(unix)]
 #[test]
 fn an_engine_that_crashes_does_not_stop_the_run() {
@@ -96,7 +117,7 @@ fn the_language_server_reports_errors_and_explains_intents() {
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    let doc = serde_json::json!({ "uri": "file:///a.muni", "text": "// first line\nagent A { state: observed.seeing intent: risk.bias }" });
+    let doc = serde_json::json!({ "uri": "file:///a.muni", "text": "// first line\nagent A { state: observed.seeing intent: risk.bias use std.touch.soft_hold }" });
     // The editor counts the robot as two units, although it is one character.
     let line = "agent B { perceive p { when x is sensed with \"🤖\" oops";
     let column = line[..line.find("oops").unwrap()].encode_utf16().count();
@@ -107,6 +128,8 @@ fn the_language_server_reports_errors_and_explains_intents() {
         serde_json::json!({ "method": "textDocument/didOpen", "params": { "textDocument": emoji } }),
         serde_json::json!({ "id": 2, "method": "textDocument/hover", "params": {
             "textDocument": { "uri": "file:///a.muni" }, "position": { "line": 1, "character": 22 } } }),
+        serde_json::json!({ "id": 5, "method": "textDocument/hover", "params": {
+            "textDocument": { "uri": "file:///a.muni" }, "position": { "line": 1, "character": 60 } } }),
         serde_json::json!({ "id": 3, "method": "no/such", "params": {} }),
         serde_json::json!({ "id": 4, "method": "shutdown" }),
         serde_json::json!({ "method": "exit" }),
@@ -123,5 +146,6 @@ fn the_language_server_reports_errors_and_explains_intents() {
     assert!(text.contains("must be constructive") && text.contains(r#""start":{"character":41,"line":1}"#), "{text}");
     assert!(text.contains(&format!(r#""start":{{"character":{column},"line":0}}"#)), "{column}: {text}");
     assert!(text.contains("**observed.seeing**: visual input"), "{text}");
+    assert!(text.contains("part soft_hold(strongest: force = 5N)"), "{text}");
     assert!(text.contains("no such method"), "{text}");
 }

@@ -3,6 +3,8 @@
 mod lsp;
 mod run;
 
+use muni_compiler::diag::closest;
+use muni_compiler::library;
 use muni_compiler::{check, Domain, IntentState, Report, Severity};
 use std::process::ExitCode;
 use std::time::Instant;
@@ -15,6 +17,7 @@ Usage:
   muni run <file> [options]         Run a proven program in a simulated world
   muni new <file>                   Create a small program to start from
   muni intents                      List every intent state
+  muni parts [name]                 List the standard library, or show one part
   muni lsp                          Start the language server for editors
   muni help | --version
 
@@ -82,6 +85,7 @@ fn main() -> ExitCode {
             intents();
             Ok(true)
         }
+        Some("parts") => parts(rest),
         Some("lsp") => lsp::serve(std::io::stdin().lock(), std::io::stdout().lock())
             .map(|()| true)
             .map_err(|e| e.to_string()),
@@ -156,6 +160,33 @@ fn new_file(args: &[String]) -> Result<bool, String> {
     std::io::Write::write_all(&mut f, TEMPLATE.as_bytes()).map_err(|e| e.to_string())?;
     println!("created {file}; next, try `muni check {file}` and `muni run {file}`");
     Ok(true)
+}
+
+fn parts(args: &[String]) -> Result<bool, String> {
+    let all = library::entries();
+    match args {
+        [] => {
+            for e in &all {
+                println!("{}\n  {}\n", e.path, e.about);
+            }
+            println!("`muni parts <name>` shows the source of a part.");
+            Ok(true)
+        }
+        [name] => {
+            // `keep_distance` is enough, without the module.
+            let hit = all.iter().find(|e| e.path == *name || e.path.rsplit('.').next() == Some(name));
+            let e = hit.ok_or_else(|| {
+                let names = all.iter().flat_map(|e| [e.path.as_str(), e.path.rsplit('.').next().unwrap_or("")]);
+                match closest(name, names) {
+                    Some(c) => format!("there is no part `{name}`; did you mean `{c}`?"),
+                    None => format!("there is no part `{name}`; `muni parts` lists them all"),
+                }
+            })?;
+            println!("// {}\n//\n{}", e.path, e.source);
+            Ok(true)
+        }
+        _ => Err("give one name, as in `muni parts keep_distance`".into()),
+    }
 }
 
 fn intents() {

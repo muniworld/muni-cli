@@ -1,8 +1,8 @@
 //! A small language server: errors and failed proofs as you type, and
-//! explanations of intent states on hover.
+//! explanations of intent states and library parts on hover.
 
 use muni_compiler::diag::{line_col, Diagnostic, Severity};
-use muni_compiler::{check, IntentState};
+use muni_compiler::{check, library, IntentState};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{self, BufRead, Write};
@@ -143,6 +143,13 @@ fn hover(text: &str, position: &Value) -> Option<Value> {
     let word = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '.';
     let start = line[..at].rfind(|c| !word(c)).map_or(0, |i| i + line[i..].chars().next().map_or(1, char::len_utf8));
     let end = line[at..].find(|c| !word(c)).map_or(line.len(), |i| at + i);
-    let state = IntentState::parse(&line[start..end])?;
-    Some(json!({ "contents": { "kind": "markdown", "value": format!("**{state}**: {}", state.meaning()) } }))
+    let word = &line[start..end];
+    let text = match IntentState::parse(word) {
+        Some(state) => format!("**{state}**: {}", state.meaning()),
+        None => {
+            let part = library::entries().into_iter().find(|e| e.path == word)?;
+            format!("```muni\n{}\n```", part.source)
+        }
+    };
+    Some(json!({ "contents": { "kind": "markdown", "value": text } }))
 }
