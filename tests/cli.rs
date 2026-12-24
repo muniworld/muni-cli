@@ -66,12 +66,57 @@ fn mistakes_on_the_command_line_are_explained() {
         (vec!["run", f, "--set", "distance(self, human)=0.5m"], "is not true"),
         (vec!["run", f, "--set", "distance(self, human)=9m"], "is not true"),
         (vec!["run", f, "--engine", "/no/such/engine"], "cannot start the engine"),
+        (vec!["run", f, "--simulator", "/no/such/world"], "cannot start the simulator"),
+        (vec!["run", f, "--simulator", "x", "--seed", "2"], "for the built-in world"),
         (vec!["run", f, "--agent", "Nobody"], "no agent `Nobody`"),
     ] {
         let o = muni(&args);
         assert_eq!(o.status.code(), Some(2), "{args:?}");
         assert!(err(&o).contains(message), "{args:?}: {}", err(&o));
     }
+}
+
+const PUMPS: &str = "tests/programs/pumps.muni";
+
+#[test]
+fn a_team_runs_together() {
+    let trace = temp("pumps.jsonl");
+    let o = muni(&["run", PUMPS, "--ticks", "50", "--world", "worst", "--set", "north.tank.volume=30L", "--trace", trace.to_str().unwrap()]);
+    let text = out(&o);
+    assert!(o.status.success(), "{text}{}", err(&o));
+    assert!(text.contains("   0  north: tank.volume=30L") && text.contains("   0  south: tank.volume=30L"), "{text}");
+    assert!(text.contains("Pumps ran for 50 ticks") && text.contains("always held"), "{text}");
+    let line = std::fs::read_to_string(trace).unwrap();
+    let first: serde_json::Value = serde_json::from_str(line.lines().next().unwrap()).unwrap();
+    assert_eq!(first["members"]["south"]["action"], "fill");
+    // One of them can still be tried alone.
+    let alone = out(&muni(&["run", PUMPS, "--agent", "Pump", "--ticks", "1"]));
+    assert!(alone.contains("Pump ran for 1 ticks"), "{alone}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_simulator_can_be_the_world() {
+    use std::os::unix::fs::PermissionsExt;
+    // A tank with a leak that is larger than the program assumes, from the third tick on.
+    let file = temp("leak.sh");
+    let script = r#"#!/bin/sh
+read hello
+echo '{"type":"hello","protocol":1,"name":"leaking tank","values":{"tank.volume":50,"owner.thirst":0}}'
+for v in 52 54 40; do
+  read act; n=$((n+1))
+  echo "{\"type\":\"values\",\"id\":$n,\"values\":{\"tank.volume\":$v,\"owner.thirst\":0}}"
+done
+"#;
+    std::fs::write(&file, script).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let run = |ticks: &str| muni(&["run", PUMPS, "--agent", "Pump", "--ticks", ticks, "--simulator", file.to_str().unwrap()]);
+    let o = run("3");
+    assert!(o.status.success() && out(&o).contains("in leaking tank with"), "{}{}", out(&o), err(&o));
+    let o = run("4");
+    assert_eq!(o.status.code(), Some(1));
+    assert!(out(&o).contains("ASSUMPTION BROKEN: `tank.volume` is 40L"), "{}", out(&o));
+    assert!(out(&o).contains("NOT PROVED in 1"), "{}", out(&o));
 }
 
 #[test]

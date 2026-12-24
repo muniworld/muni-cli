@@ -16,7 +16,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "muni-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "muni-compiler",
  "muni-interfaces",
@@ -26,13 +26,13 @@ dependencies = [
 
 [[package]]
 name = "muni-compiler"
-version = "0.2.0"
-source = "git+https://github.com/softkid/muni?rev=a2f8568e118839b071783da3d6964692bda3e6d5#a2f8568e118839b071783da3d6964692bda3e6d5"
+version = "0.3.0"
+source = "git+https://github.com/softkid/muni?rev=dbb541c5ea29463e1b2102e01be1f1f94de58d5b#dbb541c5ea29463e1b2102e01be1f1f94de58d5b"
 
 [[package]]
 name = "muni-interfaces"
-version = "0.2.0"
-source = "git+https://github.com/softkid/muni?rev=a2f8568e118839b071783da3d6964692bda3e6d5#a2f8568e118839b071783da3d6964692bda3e6d5"
+version = "0.3.0"
+source = "git+https://github.com/softkid/muni?rev=dbb541c5ea29463e1b2102e01be1f1f94de58d5b#dbb541c5ea29463e1b2102e01be1f1f94de58d5b"
 dependencies = [
  "muni-compiler",
  "serde",
@@ -41,11 +41,12 @@ dependencies = [
 
 [[package]]
 name = "muni-runtime"
-version = "0.2.0"
-source = "git+https://github.com/softkid/muni?rev=a2f8568e118839b071783da3d6964692bda3e6d5#a2f8568e118839b071783da3d6964692bda3e6d5"
+version = "0.3.0"
+source = "git+https://github.com/softkid/muni?rev=dbb541c5ea29463e1b2102e01be1f1f94de58d5b#dbb541c5ea29463e1b2102e01be1f1f94de58d5b"
 dependencies = [
  "muni-compiler",
  "muni-interfaces",
+ "serde",
  "serde_json",
 ]
 

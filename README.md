@@ -41,7 +41,7 @@ Then change a number in the file, such as `1.3m` to `1.2m`, and check it again. 
 | `muni parts [name]` | Lists the [standard library](https://github.com/softkid/muni/blob/main/spec/standard-library.md), or shows the source of one part |
 | `muni lsp` | Language server: errors and failed proofs as you type, and hover help |
 
-`muni help` lists the options of `muni run`. The most useful are `--world calm|random|worst`, `--seed` to repeat a run, `--set` for starting values, and `--trace` to record every decision as JSON.
+`muni help` lists the options of `muni run`. The most useful are `--world calm|random|worst`, `--seed` to repeat a run, `--set` for starting values, `--trace` to record every decision as JSON, and `--simulator` to use a world of your own.
 
 The exit code is 0 if everything is fine, 1 if the program has a problem, and 2 if the command could not be carried out.
 
@@ -54,6 +54,20 @@ muni run greeter.muni --engine "python3 my_engine.py"
 ```
 
 The engine only makes suggestions. If it is wrong, slow or crashes, the invariants still hold.
+
+## Using your own simulator
+
+The built-in world behaves exactly as your program declares. To find out whether the real one does too, connect a simulator in any language that speaks the [world protocol](https://github.com/softkid/muni/blob/main/spec/world-protocol.md):
+
+```bash
+muni run room.muni --simulator "python3 room.py"
+```
+
+When its physics do not match what you declared, the run says which assumption was broken. The [bridges](https://github.com/softkid/muni/tree/main/bridges) of the main repository contain a helper for Python, a simulated room and a cart in the MuJoCo physics engine.
+
+## Teams
+
+If a file has a [team](https://github.com/softkid/muni/blob/main/spec/language.md#teams), `muni run` runs all of its members together. `--agent <name>` picks another team, or a single agent. In `--set`, the member comes first: `--set left.gap=3m`.
 
 ## Editors
 
