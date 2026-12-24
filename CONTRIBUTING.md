@@ -1,13 +1,13 @@
 # Contributing to muni-cli
 
-This repository holds the `muni` command, its language server and the colors for editors. The language, the prover and the examples live in [muni](https://github.com/softkid/muni), and so do [ideas for them](https://github.com/softkid/muni/blob/main/CONTRIBUTING.md). Write in any language.
+This repository holds the `muni` command, its language server and the colors for editors. The language, the prover and the examples live in [muni](https://github.com/muniworld/muni), and so do [ideas for them](https://github.com/muniworld/muni/blob/main/CONTRIBUTING.md). Write in any language.
 
 ## Start
 
 You need [Rust](https://rustup.rs) 1.82 or later.
 
 ```bash
-git clone https://github.com/softkid/muni-cli
+git clone https://github.com/muniworld/muni-cli
 ```
 
 ```bash
@@ -43,4 +43,4 @@ cargo clippy --all-targets -- -D warnings
 
 A bug fix comes with a test that failed before. You may use AI tools, but please read and understand what you send.
 
-By contributing you agree that your work is released under the [MIT license](LICENSE). The [code of conduct](https://github.com/softkid/muni/blob/main/CODE_OF_CONDUCT.md) of the main repository holds here too.
+By contributing you agree that your work is released under the [MIT license](LICENSE). The [code of conduct](https://github.com/muniworld/muni/blob/main/CODE_OF_CONDUCT.md) of the main repository holds here too.

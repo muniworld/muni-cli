@@ -7,7 +7,7 @@
 
 ### The `muni` command: check, run and edit programs
 
-[![CI](https://github.com/softkid/muni-cli/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/softkid/muni-cli/actions/workflows/ci.yml)
+[![CI](https://github.com/muniworld/muni-cli/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muniworld/muni-cli/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2b2a63)](LICENSE)
 [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-00794a)](CONTRIBUTING.md)
 
@@ -15,18 +15,18 @@
 
 </div>
 
-The `muni` command checks, runs and helps you edit programs in [Muni](https://github.com/softkid/muni), a language for agents in which intuition suggests and proof decides.
+The `muni` command checks, runs and helps you edit programs in [Muni](https://github.com/muniworld/muni), a language for agents in which intuition suggests and proof decides.
 
-The picture shows the [playground](https://github.com/softkid/muni/tree/main/playground), which has the same compiler inside.
+The picture shows the [playground](https://github.com/muniworld/muni/tree/main/playground), which has the same compiler inside.
 
-![A program is proved. After one number changes, it is rejected with a situation in which it would fail.](https://raw.githubusercontent.com/softkid/muni/main/assets/demo.gif)
+![A program is proved. After one number changes, it is rejected with a situation in which it would fail.](https://raw.githubusercontent.com/muniworld/muni/main/assets/demo.gif)
 
 ## Install
 
 You need [Rust](https://rustup.rs) 1.82 or later.
 
 ```bash
-cargo install --git https://github.com/softkid/muni-cli
+cargo install --git https://github.com/muniworld/muni-cli
 ```
 
 ## First steps
@@ -55,7 +55,7 @@ Then change a number in the file, such as `1.3m` to `1.2m`, and check it again. 
 | `muni run <file>` | Runs a proven program in a simulated world |
 | `muni new <file>` | Creates a small program to start from |
 | `muni intents` | Lists every intent state and its meaning |
-| `muni parts [name]` | Lists the [standard library](https://github.com/softkid/muni/blob/main/spec/standard-library.md), or shows the source of one part |
+| `muni parts [name]` | Lists the [standard library](https://github.com/muniworld/muni/blob/main/spec/standard-library.md), or shows the source of one part |
 | `muni lsp` | Language server: errors and failed proofs as you type, and hover help |
 
 `muni help` lists the options of `muni run`. The most useful are `--world calm|random|worst`, `--seed` to repeat a run, `--set` for starting values, `--trace` to record every decision as JSON, and `--simulator` to use a world of your own.
@@ -64,7 +64,7 @@ The exit code is 0 if everything is fine, 1 if the program has a problem, and 2 
 
 ## Using your own intuition engine
 
-The built-in intuition layer only compares a word such as "subtle" with the strength of a signal. To use something better, give `muni run` a program that speaks the [engine protocol](https://github.com/softkid/muni/blob/main/spec/engine-protocol.md):
+The built-in intuition layer only compares a word such as "subtle" with the strength of a signal. To use something better, give `muni run` a program that speaks the [engine protocol](https://github.com/muniworld/muni/blob/main/spec/engine-protocol.md):
 
 ```bash
 muni run greeter.muni --engine "python3 my_engine.py"
@@ -74,17 +74,17 @@ The engine only makes suggestions. If it is wrong, slow or crashes, the invarian
 
 ## Using your own simulator
 
-The built-in world behaves exactly as your program declares. To find out whether the real one does too, connect a simulator in any language that speaks the [world protocol](https://github.com/softkid/muni/blob/main/spec/world-protocol.md):
+The built-in world behaves exactly as your program declares. To find out whether the real one does too, connect a simulator in any language that speaks the [world protocol](https://github.com/muniworld/muni/blob/main/spec/world-protocol.md):
 
 ```bash
 muni run room.muni --simulator "python3 room.py"
 ```
 
-When its physics do not match what you declared, the run says which assumption was broken. The [bridges](https://github.com/softkid/muni/tree/main/bridges) of the main repository contain a helper for Python, a simulated room and a cart in the MuJoCo physics engine.
+When its physics do not match what you declared, the run says which assumption was broken. The [bridges](https://github.com/muniworld/muni/tree/main/bridges) of the main repository contain a helper for Python, a simulated room and a cart in the MuJoCo physics engine.
 
 ## Teams
 
-If a file has a [team](https://github.com/softkid/muni/blob/main/spec/language.md#teams), `muni run` runs all of its members together. `--agent <name>` picks another team, or a single agent. In `--set`, the member comes first: `--set left.gap=3m`.
+If a file has a [team](https://github.com/muniworld/muni/blob/main/spec/language.md#teams), `muni run` runs all of its members together. `--agent <name>` picks another team, or a single agent. In `--set`, the member comes first: `--set left.gap=3m`.
 
 ## Editors
 
@@ -94,7 +94,7 @@ For errors as you type, configure any editor with a language server client to ru
 
 ## Join in
 
-A clearer message, a missing option or support for your editor are good first changes. [CONTRIBUTING](CONTRIBUTING.md) shows how to start. Ideas for the language itself belong in the [main repository](https://github.com/softkid/muni/blob/main/CONTRIBUTING.md).
+A clearer message, a missing option or support for your editor are good first changes. [CONTRIBUTING](CONTRIBUTING.md) shows how to start. Ideas for the language itself belong in the [main repository](https://github.com/muniworld/muni/blob/main/CONTRIBUTING.md).
 
 ## License
 
