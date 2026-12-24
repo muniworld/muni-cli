@@ -38,6 +38,7 @@ muni run greeter.muni --world worst --set "distance(self, human)=4m"
 | `muni run <파일>` | 증명된 프로그램을 가상 세계에서 실행합니다 |
 | `muni new <파일>` | 시작용 프로그램을 만듭니다 |
 | `muni intents` | 모든 의도 상태와 뜻을 보여 줍니다 |
+| `muni parts [이름]` | [표준 라이브러리](https://github.com/softkid/muni/blob/main/spec/standard-library.md)(영어)를 나열하거나, 한 부품의 코드를 보여 줍니다 |
 | `muni lsp` | 편집기용 언어 서버입니다. 입력하는 동안 오류와 실패한 증명을 알려 줍니다 |
 
 `muni run`의 옵션은 `muni help`에서 볼 수 있습니다.

@@ -38,6 +38,7 @@ Then change a number in the file, such as `1.3m` to `1.2m`, and check it again. 
 | `muni run <file>` | Runs a proven program in a simulated world |
 | `muni new <file>` | Creates a small program to start from |
 | `muni intents` | Lists every intent state and its meaning |
+| `muni parts [name]` | Lists the [standard library](https://github.com/softkid/muni/blob/main/spec/standard-library.md), or shows the source of one part |
 | `muni lsp` | Language server: errors and failed proofs as you type, and hover help |
 
 `muni help` lists the options of `muni run`. The most useful are `--world calm|random|worst`, `--seed` to repeat a run, `--set` for starting values, and `--trace` to record every decision as JSON.
