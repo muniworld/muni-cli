@@ -1,8 +1,25 @@
-# muni-cli
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="Muni" width="240">
+</picture>
+
+### The `muni` command: check, run and edit programs
+
+[![CI](https://github.com/softkid/muni-cli/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/softkid/muni-cli/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2b2a63)](LICENSE)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-00794a)](CONTRIBUTING.md)
+
+**English** · [한국어](README.ko.md)
+
+</div>
 
 The `muni` command checks, runs and helps you edit programs in [Muni](https://github.com/softkid/muni), a language for agents in which intuition suggests and proof decides.
 
-[한국어](README.ko.md)
+The picture shows the [playground](https://github.com/softkid/muni/tree/main/playground), which has the same compiler inside.
+
+![A program is proved. After one number changes, it is rejected with a situation in which it would fail.](https://raw.githubusercontent.com/softkid/muni/main/assets/demo.gif)
 
 ## Install
 
@@ -74,6 +91,10 @@ If a file has a [team](https://github.com/softkid/muni/blob/main/spec/language.m
 [`editors/vscode`](editors/vscode) adds colors, comments and brackets for `.muni` files to Visual Studio Code. To try it, copy that folder to `~/.vscode/extensions/muni` and restart the editor.
 
 For errors as you type, configure any editor with a language server client to run `muni lsp` for `.muni` files. The VS Code extension does not start it yet.
+
+## Join in
+
+A clearer message, a missing option or support for your editor are good first changes. [CONTRIBUTING](CONTRIBUTING.md) shows how to start. Ideas for the language itself belong in the [main repository](https://github.com/softkid/muni/blob/main/CONTRIBUTING.md).
 
 ## License
 
