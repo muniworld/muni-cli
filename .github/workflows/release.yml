@@ -11,44 +11,54 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
-          - { os: macos-latest, target: aarch64-apple-darwin }
-          - { os: macos-latest, target: x86_64-apple-darwin }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { name: linux-x86_64, os: ubuntu-latest, targets: x86_64-unknown-linux-musl }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, targets: aarch64-unknown-linux-musl }
+          # One machine builds and runs both, because macOS runners are scarce.
+          - { name: macos, os: macos-latest, targets: aarch64-apple-darwin x86_64-apple-darwin }
+          - { name: windows-x86_64, os: windows-latest, targets: x86_64-pc-windows-msvc }
+    name: build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
-      TARGET: ${{ matrix.target }}
+      TARGETS: ${{ matrix.targets }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
-      - run: cargo build --locked --release --target "$TARGET"
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add $TARGETS
+      - run: for t in $TARGETS; do cargo build --locked --release --target "$t"; done
       - name: Try it
         run: |
-          exe=target/$TARGET/release/muni
-          "$exe" --version
-          "$exe" new try.muni
-          "$exe" run try.muni --world worst --quiet
+          for t in $TARGETS; do
+            exe=target/$t/release/muni
+            "$exe" --version
+            "$exe" new "try-$t.muni"
+            "$exe" run "try-$t.muni" --world worst --quiet
+          done
       - name: Pack it
         run: |
-          mkdir muni out
-          cp README.md LICENSE muni/
-          cp target/$TARGET/release/muni* muni/ 2>/dev/null || true
-          rm -f muni/*.d muni/*.pdb
-          if [ "$RUNNER_OS" = Windows ]; then
-            7z a "out/muni-$TARGET.zip" muni > /dev/null
-          else
-            tar czf "out/muni-$TARGET.tar.gz" muni
-          fi
-          ls -l muni out
+          mkdir out
+          for t in $TARGETS; do
+            rm -rf muni && mkdir muni
+            cp README.md LICENSE muni/
+            if [ "$RUNNER_OS" = Windows ]; then
+              cp "target/$t/release/muni.exe" muni/
+              7z a "out/muni-$t.zip" muni > /dev/null
+            else
+              cp "target/$t/release/muni" muni/
+              tar czf "out/muni-$t.tar.gz" muni
+            fi
+          done
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
-          name: muni-${{ matrix.target }}
+          name: muni-${{ matrix.name }}
           path: out/*
   install:
     needs: build
@@ -83,7 +93,11 @@ jobs:
         with:
           path: files
           merge-multiple: true
-      - run: cd files && sha256sum muni-* > SHA256SUMS && cat SHA256SUMS
+      - name: All five files are there
+        run: |
+          cd files
+          test "$(ls muni-* | wc -l)" -eq 5
+          sha256sum muni-* > SHA256SUMS && cat SHA256SUMS
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" files/* --generate-notes --title "muni ${GITHUB_REF_NAME#v}"
