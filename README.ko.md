@@ -1,8 +1,21 @@
-# muni-cli
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="Muni" width="240">
+</picture>
+
+### `muni` 명령: 프로그램을 검사하고, 실행하고, 고칩니다
+
+[![CI](https://github.com/softkid/muni-cli/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/softkid/muni-cli/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2b2a63)](LICENSE)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-00794a)](CONTRIBUTING.md)
+
+[English](README.md) · **한국어**
+
+</div>
 
 `muni` 명령은 [Muni](https://github.com/softkid/muni) 프로그램을 검사하고, 실행하고, 편집을 돕습니다. Muni는 직관이 제안하고 증명이 결정하는 에이전트용 언어입니다.
-
-[English](README.md)
 
 ## 설치
 
@@ -66,6 +79,10 @@ muni run room.muni --simulator "python3 room.py"
 ## 팀
 
 파일에 [팀](https://github.com/softkid/muni/blob/main/spec/language.md#teams)(영어)이 있으면 `muni run`은 구성원을 모두 함께 실행합니다. `--agent <이름>`으로 다른 팀이나 에이전트 하나만 고를 수 있습니다. `--set`에는 구성원 이름을 앞에 붙입니다. 예: `--set left.gap=3m`
+
+## 함께해 주세요
+
+더 친절한 메시지, 있었으면 하는 옵션, 쓰시는 편집기 지원이 첫 기여로 좋습니다. 시작하는 방법은 [CONTRIBUTING](CONTRIBUTING.md)(영어)에 있고, 이슈는 한국어로 쓰셔도 됩니다. 언어 자체에 대한 생각은 [본 저장소](https://github.com/softkid/muni)에 남겨 주세요.
 
 ## 라이선스
 
