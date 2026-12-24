@@ -1,0 +1,22 @@
+// Two pumps that fill one tank at the same time.
+
+agent Pump {
+  state: observed.seeing
+  intent: aligned.careful
+  sense tank.volume: volume in 0L..100L drift 6L
+  sense owner.thirst: ratio in 0..1
+  start when tank.volume <= 80L
+  reflex drain { tank.volume -= 1L }
+  action fill(by: volume in 0L..5L) requires tank.volume <= 85L { tank.volume += by }
+  fallback drain
+  perceive tank {
+    when tank.volume <= 85L { intend gently.fill() }
+  }
+}
+
+team Pumps {
+  agent north: Pump
+  agent south: Pump
+  link north.tank.volume = south.tank.volume drift 1L
+  invariant dry_floor { assert north.tank.volume <= 96L }
+}

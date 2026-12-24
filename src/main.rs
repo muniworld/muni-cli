@@ -22,11 +22,12 @@ Usage:
   muni help | --version
 
 Options for `muni run`:
-  --agent <name>       Which agent to run (default: the first one)
+  --agent <name>       Which agent or team to run (default: the first team, or else the first agent)
   --ticks <n>          How long to run (default: 30)
   --world <kind>       calm, random or worst (default: random)
   --seed <n>           Repeats the same random run (default: 1)
   --set <name=value>   Starting value of a sensed quantity, as in --set human.stress=0.4
+  --simulator <command>  A program that is the world, instead of the built-in one
   --engine <command>   An intuition engine to use instead of the built-in one
   --timeout <ms>       How long the engine may think about one cue (default: 1000)
   --trace <file>       Write everything that happened, one JSON object per tick

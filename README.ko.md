@@ -53,6 +53,20 @@ muni run greeter.muni --engine "python3 my_engine.py"
 
 엔진은 제안만 합니다. 틀리거나 느리거나 멈춰도 불변식은 지켜집니다.
 
+## 나만의 시뮬레이터 연결하기
+
+기본 가상 세계는 프로그램이 선언한 그대로 움직입니다. 현실도 그런지 알아보려면 시뮬레이터를 연결하세요. [세계 규약](https://github.com/softkid/muni/blob/main/spec/world-protocol.md)(영어)을 따르면 어떤 언어로 만들어도 됩니다.
+
+```bash
+muni run room.muni --simulator "python3 room.py"
+```
+
+실제 물리가 선언과 다르면, 어떤 가정이 깨졌는지 알려 줍니다. 본 저장소의 [bridges](https://github.com/softkid/muni/tree/main/bridges)에 파이썬 도우미, 가상의 방, MuJoCo 물리 엔진의 수레가 있습니다.
+
+## 팀
+
+파일에 [팀](https://github.com/softkid/muni/blob/main/spec/language.md#teams)(영어)이 있으면 `muni run`은 구성원을 모두 함께 실행합니다. `--agent <이름>`으로 다른 팀이나 에이전트 하나만 고를 수 있습니다. `--set`에는 구성원 이름을 앞에 붙입니다. 예: `--set left.gap=3m`
+
 ## 라이선스
 
 [MIT](LICENSE)
