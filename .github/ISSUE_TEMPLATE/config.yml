@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: A program is proved, and its rule still breaks
-    url: https://github.com/softkid/muni/issues/new?template=bug.yml
+    url: https://github.com/muniworld/muni/issues/new?template=bug.yml
     about: This is the most serious bug there is, and belongs in the main repository
   - name: An idea for the language or an example
-    url: https://github.com/softkid/muni/issues/new/choose
+    url: https://github.com/muniworld/muni/issues/new/choose
     about: These belong in the main repository

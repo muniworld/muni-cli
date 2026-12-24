@@ -5,7 +5,7 @@
   "version": "0.3.0",
   "publisher": "muni-lang",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/softkid/muni-cli" },
+  "repository": { "type": "git", "url": "https://github.com/muniworld/muni-cli" },
   "engines": { "vscode": "^1.75.0" },
   "categories": ["Programming Languages"],
   "contributes": {

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the newest `muni` for Linux or macOS into ~/.local/bin, or into $MUNI_BIN.
 set -eu
-from=${MUNI_FROM:-https://github.com/softkid/muni-cli/releases/latest/download}
+from=${MUNI_FROM:-https://github.com/muniworld/muni-cli/releases/latest/download}
 bin=${MUNI_BIN:-$HOME/.local/bin}
 
 case "$(uname -s)-$(uname -m)" in
