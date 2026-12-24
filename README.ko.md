@@ -19,7 +19,15 @@
 
 ## 설치
 
-[Rust](https://rustup.rs) 1.82 이상이 필요합니다.
+Linux와 macOS에서는 다음 명령이 `muni`를 `~/.local/bin`에 넣습니다.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/muniworld/muni-cli/main/install.sh | sh
+```
+
+Windows에서는 [최신 릴리스](https://github.com/muniworld/muni-cli/releases/latest)에서 `muni-x86_64-pc-windows-msvc.zip`을 받아, `muni.exe`를 `PATH`에 있는 폴더에 넣으세요.
+
+[Rust](https://rustup.rs) 1.82 이상으로 직접 빌드할 수도 있습니다.
 
 ```bash
 cargo install --git https://github.com/muniworld/muni-cli
