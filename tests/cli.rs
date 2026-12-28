@@ -215,3 +215,23 @@ fn the_language_server_reports_errors_and_explains_intents() {
     assert!(text.contains("part soft_hold(strongest: force = 5N)"), "{text}");
     assert!(text.contains("no such method"), "{text}");
 }
+
+/// A room whose compressor has to rest, so that no single fallback fits.
+const HEAT_PUMP: &str = "tests/programs/heat_pump.muni";
+
+#[test]
+fn a_fallback_can_have_an_order() {
+    let o = muni(&["check", HEAT_PUMP, "--proofs"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("a fallback is allowed in every situation: `heat`, `cool`, `wait`"), "{}", out(&o));
+    let o = muni(&["run", HEAT_PUMP, "--ticks", "300", "--world", "worst", "--set", "room.temperature=20degC", "--set", "people.cold=0"]);
+    let text = out(&o);
+    assert!(o.status.success() && text.contains("invariants always held"), "{text}{}", err(&o));
+    for action in ["heat", "cool", "wait"] {
+        assert!(text.contains(&format!("-> {action}()")), "`{action}` never ran: {text}");
+    }
+    let file = temp("gap.muni");
+    std::fs::write(&file, std::fs::read_to_string(HEAT_PUMP).unwrap().replace(" else wait", "")).unwrap();
+    let o = muni(&["check", file.to_str().unwrap()]);
+    assert!(!o.status.success() && err(&o).contains("no fallback is allowed"), "{}", err(&o));
+}

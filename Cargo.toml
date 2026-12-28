@@ -1,7 +1,7 @@
 [package]
 name = "muni-cli"
 description = "The `muni` command: check, run and edit Muni programs"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/muniworld/muni-cli"
@@ -12,9 +12,9 @@ name = "muni"
 path = "src/main.rs"
 
 [dependencies]
-muni-compiler = { git = "https://github.com/muniworld/muni", rev = "2e847d26802d3989d60e458636cccaa1e0590da4" }
-muni-interfaces = { git = "https://github.com/muniworld/muni", rev = "2e847d26802d3989d60e458636cccaa1e0590da4" }
-muni-runtime = { git = "https://github.com/muniworld/muni", rev = "2e847d26802d3989d60e458636cccaa1e0590da4" }
+muni-compiler = { git = "https://github.com/muniworld/muni", rev = "8e77b037f1801dff5f10e5ab3b1718b87248ac46" }
+muni-interfaces = { git = "https://github.com/muniworld/muni", rev = "8e77b037f1801dff5f10e5ab3b1718b87248ac46" }
+muni-runtime = { git = "https://github.com/muniworld/muni", rev = "8e77b037f1801dff5f10e5ab3b1718b87248ac46" }
 serde_json = "1"
 
 [lints.rust]
