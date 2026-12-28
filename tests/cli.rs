@@ -40,6 +40,27 @@ fn a_new_program_can_be_checked_and_run() {
     assert_eq!(first["values"]["distance(self, human)"], 4.0);
 }
 
+/// It scales a number in every tick, and its invariant only repeats the range of a sensor.
+#[test]
+fn a_program_with_a_warning_still_runs_and_keeps_running() {
+    let file = temp("fades.muni");
+    let source = "agent Lamp {
+  state: observed.seeing
+  intent: aligned.careful
+  sense room: ratio in 10%..1
+  var level: ratio in 0..1 = 1
+  reflex fade { level = level * 0.93 }
+  fallback fade
+  invariant lit { assert room >= 10% }
+}";
+    std::fs::write(&file, source).unwrap();
+    let f = file.to_str().unwrap();
+    let o = muni(&["check", f]);
+    assert!(o.status.success() && err(&o).contains("warning: `room >= 10%` is assumed here"), "{}", err(&o));
+    let o = muni(&["run", f, "--ticks", "500", "--quiet"]);
+    assert!(o.status.success() && out(&o).contains("invariants always held"), "{}{}", out(&o), err(&o));
+}
+
 #[test]
 fn an_unsafe_program_is_explained_and_does_not_run() {
     let o = muni(&["check", TOO_CLOSE]);
