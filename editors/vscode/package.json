@@ -2,7 +2,7 @@
   "name": "muni",
   "displayName": "Muni",
   "description": "Colors, comments and brackets for the Muni language",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "publisher": "muni-lang",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/muniworld/muni-cli" },

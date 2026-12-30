@@ -12,5 +12,5 @@ body:
     id: version
     attributes:
       label: Version and system
-      placeholder: muni 0.3.2 on macOS 15
+      placeholder: muni 0.3.3 on macOS 15
     validations: { required: true }

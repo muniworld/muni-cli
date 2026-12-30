@@ -235,3 +235,50 @@ fn a_fallback_can_have_an_order() {
     let o = muni(&["check", file.to_str().unwrap()]);
     assert!(!o.status.success() && err(&o).contains("no fallback is allowed"), "{}", err(&o));
 }
+
+/// Two thermometers that belong together, and a drift that depends on the situation.
+const KETTLE: &str = "tests/programs/kettle.muni";
+/// Two fans that shake one bed, in step or against each other.
+const FANS: &str = "tests/programs/fans.muni";
+
+#[test]
+fn relations_and_waves_are_proved_and_run() {
+    for (file, claim, change, broken) in [
+        (KETTLE, "from `relation thermometers` holds after `open_the_vent`", ("- lower.reading <= 2degC", "- lower.reading <= 9degC"), "cannot prove"),
+        (FANS, "`size(left.shake at 0deg + right.shake at fans.apart) <= 4N` holds after `blow_firmly`", ("fans.apart >= 115deg\n", "fans.apart >= 60deg\n"), "cannot prove"),
+    ] {
+        let o = muni(&["check", file, "--proofs"]);
+        assert!(o.status.success() && out(&o).contains(claim), "{file}: {}{}", out(&o), err(&o));
+        let o = muni(&["run", file, "--ticks", "200", "--world", "worst", "--quiet"]);
+        assert!(o.status.success() && out(&o).contains("invariants always held"), "{file}: {}{}", out(&o), err(&o));
+        let source = std::fs::read_to_string(file).unwrap();
+        assert!(source.contains(change.0), "{file}");
+        let changed = temp(&format!("changed_{}", file.rsplit('/').next().unwrap()));
+        std::fs::write(&changed, source.replace(change.0, change.1)).unwrap();
+        let o = muni(&["check", changed.to_str().unwrap()]);
+        assert!(!o.status.success() && err(&o).contains(broken), "{file}: {}", err(&o));
+    }
+}
+
+#[test]
+fn an_invariant_can_say_what_a_decision_was_based_on() {
+    let source = "agent Arm {
+        state: observed.steady intent: aligned.careful
+        sense switch.on: ratio in 0..1
+        var torque: torque in 0Nm..12Nm = 0Nm
+        reflex off { torque = 0Nm }
+        action more requires torque <= 10Nm and switch.on >= 0.5 { torque += 2Nm }
+        fallback off
+        perceive hand { when switch.on >= 0.5 { intend more } }
+        invariant switch { assert torque <= 0Nm when last switch.on < 0.5 }
+    }";
+    let file = temp("last.muni");
+    let path = file.to_str().unwrap();
+    std::fs::write(&file, source).unwrap();
+    let o = muni(&["run", path, "--ticks", "200"]);
+    let text = out(&o);
+    assert!(o.status.success() && text.contains("-> more()") && text.contains("invariants always held"), "{text}{}", err(&o));
+    std::fs::write(&file, source.replace(" and switch.on >= 0.5", "")).unwrap();
+    let o = muni(&["check", path]);
+    assert!(!o.status.success() && err(&o).contains("holds after `more`"), "{}", err(&o));
+}
