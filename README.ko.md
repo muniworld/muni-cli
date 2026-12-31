@@ -15,7 +15,7 @@
 
 </div>
 
-`muni` 명령은 [Muni](https://github.com/muniworld/muni) 프로그램을 검사하고, 실행하고, 편집을 돕습니다. Muni는 직관이 제안하고 증명이 결정하는 에이전트용 언어입니다.
+`muni` 명령은 [Muni](https://github.com/muniworld/muni) 프로그램을 검사하고, 실행하고, 편집을 돕습니다. Muni는 직관이 제안하고 증명이 결정하는 에이전트용 언어입니다. 소개는 [muniworld.org](https://muniworld.org/ko/)에 있습니다.
 
 ## 설치
 
