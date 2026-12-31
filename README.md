@@ -17,7 +17,7 @@
 
 The `muni` command checks, runs and helps you edit programs in [Muni](https://github.com/muniworld/muni), a language for agents in which intuition suggests and proof decides.
 
-The picture shows the [playground](https://muniworld.github.io/muni/), which has the same compiler inside.
+[muniworld.org](https://muniworld.org/) says what Muni is. The picture shows the [playground](https://muniworld.org/playground/), which has the same compiler inside.
 
 ![A program is proved. After one number changes, it is rejected with a situation in which it would fail.](https://raw.githubusercontent.com/muniworld/muni/main/assets/demo.gif)
 
