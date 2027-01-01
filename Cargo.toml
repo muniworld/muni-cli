@@ -12,9 +12,9 @@ name = "muni"
 path = "src/main.rs"
 
 [dependencies]
-muni-compiler = { git = "https://github.com/muniworld/muni", rev = "bbba5859e326e20e48856c35a3a7ddc30d2b8934" }
-muni-interfaces = { git = "https://github.com/muniworld/muni", rev = "bbba5859e326e20e48856c35a3a7ddc30d2b8934" }
-muni-runtime = { git = "https://github.com/muniworld/muni", rev = "bbba5859e326e20e48856c35a3a7ddc30d2b8934" }
+muni-compiler = { git = "https://github.com/muniworld/muni", rev = "7846a21e0b2f757ef4c9079eabb466fb8c2edb96" }
+muni-interfaces = { git = "https://github.com/muniworld/muni", rev = "7846a21e0b2f757ef4c9079eabb466fb8c2edb96" }
+muni-runtime = { git = "https://github.com/muniworld/muni", rev = "7846a21e0b2f757ef4c9079eabb466fb8c2edb96" }
 serde_json = "1"
 
 [lints.rust]
