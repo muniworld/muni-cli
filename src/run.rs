@@ -1,10 +1,10 @@
 use muni_compiler::lexer::{lex, Tok};
-use muni_compiler::model::{Agent, Kind};
+use muni_compiler::model::{Agent, Kind, Program};
 use muni_compiler::units::Dim;
 use muni_compiler::Rat;
-use muni_interfaces::{IntuitionLayer, TickRecord, World};
-use muni_runtime::{Disturbance, Executor, ExternalEngine, ExternalWorld, ReferenceLayer, SimWorld, TeamExecutor};
-use std::io::{BufWriter, Write};
+use muni_interfaces::{IntuitionLayer, Origin, TickRecord, World};
+use muni_runtime::{Disturbance, Executor, Experiences, ExternalEngine, ExternalWorld, ReferenceLayer, SimWorld, TeamExecutor};
+use std::io::{BufReader, BufWriter, Write};
 use std::time::Duration;
 
 struct Options {
@@ -18,6 +18,8 @@ struct Options {
     simulator: Option<String>,
     timeout: Duration,
     trace: Option<String>,
+    experience: Option<String>,
+    from: Origin,
     quiet: bool,
 }
 
@@ -33,6 +35,8 @@ fn options(args: &[String]) -> Result<Options, String> {
         simulator: None,
         timeout: Duration::from_millis(1000),
         trace: None,
+        experience: None,
+        from: Origin::Simulator,
         quiet: false,
     };
     let mut args = args.iter();
@@ -48,7 +52,7 @@ fn options(args: &[String]) -> Result<Options, String> {
             o.file = a.clone();
             continue;
         }
-        if !["--agent", "--ticks", "--world", "--seed", "--set", "--engine", "--simulator", "--timeout", "--trace"].contains(&a.as_str()) {
+        if !["--agent", "--ticks", "--world", "--seed", "--set", "--engine", "--simulator", "--timeout", "--trace", "--experience", "--from"].contains(&a.as_str()) {
             return Err(format!("unknown option `{a}`"));
         }
         let v = args.next().ok_or_else(|| format!("`{a}` needs a value"))?;
@@ -61,6 +65,14 @@ fn options(args: &[String]) -> Result<Options, String> {
             "--engine" => o.engine = Some(v.clone()),
             "--simulator" => o.simulator = Some(v.clone()),
             "--trace" => o.trace = Some(v.clone()),
+            "--experience" => o.experience = Some(v.clone()),
+            "--from" => {
+                o.from = match v.as_str() {
+                    "device" => Origin::Device,
+                    "simulator" => Origin::Simulator,
+                    _ => return Err(format!("`--from` is device or simulator, not `{v}`")),
+                }
+            }
             "--set" => {
                 let (n, v) = v.split_once('=').ok_or("`--set` looks like name=value")?;
                 o.set.push((n.trim().into(), v.trim().into()));
@@ -81,6 +93,9 @@ fn options(args: &[String]) -> Result<Options, String> {
     if o.simulator.is_some() && (o.world.is_some() || o.seed.is_some() || !o.set.is_empty()) {
         return Err("`--world`, `--seed` and `--set` are for the built-in world, so give such options to the simulator".into());
     }
+    if o.from == Origin::Device && o.simulator.is_none() {
+        return Err("`--from device` needs a program that talks to the device, so name it with `--simulator`".into());
+    }
     Ok(o)
 }
 
@@ -89,7 +104,7 @@ fn value_for(agent: &Agent, name: &str, text: &str) -> Result<Rat, String> {
     let q = (agent.quantities.iter())
         .find(|q| q.name == name && matches!(q.kind, Kind::Sense { .. }))
         .ok_or_else(|| format!("`{}` does not sense `{name}`", agent.name))?;
-    let toks = lex(text).map_err(|d| format!("`{text}`: {}", d.message))?;
+    let toks = lex(text).map_err(|d| format!("`{text}`: {}", d[0].message))?;
     match toks.as_slice() {
         [(Tok::Number(v, dim), _), (Tok::Eof, _)] if *dim == q.dim => Ok(*v),
         [(Tok::Number(..), _), (Tok::Eof, _)] => Err(format!("`{name}` is a {}, but `{text}` is not", q.dim)),
@@ -102,6 +117,27 @@ pub(crate) fn command(option: &str, text: &str) -> Result<(String, Vec<String>),
     let mut words = text.split_whitespace().map(String::from);
     let program = words.next().ok_or_else(|| format!("`{option}` is empty"))?;
     Ok((program, words.collect()))
+}
+
+/// The experiences in a file, to which more can be added. They can be from many runs.
+fn recall(file: &str, program: &Program, name: &str, from: Origin) -> Result<Experiences, String> {
+    let mut all = Experiences::new(program, name, from).ok_or_else(|| format!("there is no `{name}`"))?;
+    match std::fs::File::open(file) {
+        Ok(f) => all.read(BufReader::new(f)).map_err(|e| format!("cannot read {file}: {e}"))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("cannot read {file}: {e}")),
+    }
+    // Find out now and not after a long run.
+    std::fs::OpenOptions::new().append(true).create(true).open(file).map_err(|e| format!("cannot write {file}: {e}"))?;
+    Ok(all)
+}
+
+/// Writes beside the file first, so that nothing is lost if this is interrupted.
+fn remember(file: &str, all: &Experiences) -> Result<(), String> {
+    let cannot = |e: std::io::Error| format!("cannot write {file}: {e}");
+    let new = format!("{file}.new");
+    all.write(BufWriter::new(std::fs::File::create(&new).map_err(cannot)?)).map_err(cannot)?;
+    std::fs::rename(&new, file).map_err(cannot)
 }
 
 /// One agent, or a team of them.
@@ -160,6 +196,15 @@ pub fn run(args: &[String]) -> Result<bool, String> {
         Some(f) => Some(BufWriter::new(std::fs::File::create(f).map_err(|e| format!("cannot write {f}: {e}"))?)),
     };
 
+    let mut experience = match &o.experience {
+        None => None,
+        Some(f) => Some(recall(f, program, &whole.name, o.from)?),
+    };
+    let save = |all: &Option<Experiences>| match (all, &o.experience) {
+        (Some(e), Some(f)) => remember(f, e),
+        _ => Ok(()),
+    };
+
     let mut totals = Totals::default();
     let mut runner = {
         let world: &mut dyn World = match &mut simulator {
@@ -172,7 +217,11 @@ pub fn run(args: &[String]) -> Result<bool, String> {
         };
         started.map_err(|e| e.to_string())?
     };
-    for _ in 0..o.ticks {
+    for tick in 0..o.ticks {
+        // Somebody can stop a long run at any time.
+        if tick % SAVE_EVERY == SAVE_EVERY - 1 {
+            save(&experience)?;
+        }
         let world: &mut dyn World = match &mut simulator {
             Some(w) => w,
             None => &mut builtin_world,
@@ -183,18 +232,36 @@ pub fn run(args: &[String]) -> Result<bool, String> {
         };
         let line = match &mut runner {
             Runner::One(ex) => {
-                let r = ex.step(world, layer).map_err(|e| e.to_string())?;
+                let r = match ex.step(world, layer) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        save(&experience)?;
+                        return Err(e.to_string());
+                    }
+                };
                 totals.add([&r].into_iter(), true);
                 if !o.quiet {
                     println!("{:>4}  {}", r.tick, describe(whole, &r));
                 }
+                if let Some(e) = &mut experience {
+                    e.see(&r);
+                }
                 serde_json::to_string(&r)
             }
             Runner::Team(ex) => {
-                let r = ex.step(world, layer).map_err(|e| e.to_string())?;
+                let r = match ex.step(world, layer) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        save(&experience)?;
+                        return Err(e.to_string());
+                    }
+                };
                 totals.add(r.members.values(), r.invariants_hold);
                 for m in ex.team().members.iter().filter(|_| !o.quiet) {
                     println!("{:>4}  {}: {}", r.tick, m.name, describe(&program.agents[m.agent], &r.members[&m.name]));
+                }
+                if let Some(e) = &mut experience {
+                    e.see_team(&r);
                 }
                 serde_json::to_string(&r)
             }
@@ -206,6 +273,7 @@ pub fn run(args: &[String]) -> Result<bool, String> {
     if let Some(t) = &mut trace {
         t.flush().map_err(|e| e.to_string())?;
     }
+    save(&experience)?;
 
     let name = external.as_ref().map_or(builtin.name(), |e| e.name());
     let place = simulator.as_ref().map_or(String::new(), |w| format!(" in {}", w.name()));
@@ -232,6 +300,9 @@ pub fn run(args: &[String]) -> Result<bool, String> {
     }
     Ok(totals.broken + totals.uncovered == 0)
 }
+
+/// How many ticks of experience can get lost if a run is stopped.
+const SAVE_EVERY: u64 = 1000;
 
 /// Physics can take a while.
 pub(crate) const SIMULATOR_TIMEOUT: Duration = Duration::from_secs(60);

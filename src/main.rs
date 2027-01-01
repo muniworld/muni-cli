@@ -34,6 +34,8 @@ Options for `muni run`:
   --engine <command>   An intuition engine to use instead of the built-in one
   --timeout <ms>       How long the engine may think about one cue (default: 1000)
   --trace <file>       Write everything that happened, one JSON object per tick
+  --experience <file>  Add what was done and what came of it to this file
+  --from <where>       device if --simulator talks to a real one (default: simulator)
   --quiet              Only print the summary
 
 Options for `muni practice`, besides --agent, --engine, --simulator, --timeout and --seed:

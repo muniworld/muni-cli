@@ -283,6 +283,39 @@ fn an_invariant_can_say_what_a_decision_was_based_on() {
     assert!(!o.status.success() && err(&o).contains("holds after `more`"), "{}", err(&o));
 }
 
+/// Experience grows from run to run, and a file is never lost.
+#[test]
+fn a_run_writes_down_what_came_of_it() {
+    let (program, file) = (temp("experience.muni"), temp("experience.jsonl"));
+    let (p, f) = (program.to_str().unwrap(), file.to_str().unwrap());
+    let _ = std::fs::remove_file(&file);
+    assert!(muni(&["new", p]).status.success());
+    let count = || -> u64 {
+        let text = std::fs::read_to_string(&file).unwrap();
+        let lines = text.lines().filter_map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["times"].as_u64());
+        lines.sum()
+    };
+    // The last tick of each run has nothing after it.
+    for (seed, moments) in [("1", 1199), ("2", 2398)] {
+        let o = muni(&["run", p, "--ticks", "1200", "--seed", seed, "--quiet", "--experience", f]);
+        assert!(o.status.success(), "{}", err(&o));
+        assert_eq!(count(), moments);
+    }
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(text.lines().count() < 2398 && text.starts_with(r#"{"from":"simulator","#), "{text}");
+    // A run that ends with an error keeps what there was.
+    let o = muni(&["run", p, "--quiet", "--experience", f, "--simulator", "false", "--from", "device"]);
+    assert!(!o.status.success() && std::fs::read_to_string(&file).unwrap() == text, "{}", err(&o));
+    for (args, why) in [
+        (&["--from", "device"][..], "--simulator"),
+        (&["--from", "moon"], "device or simulator"),
+        (&["--experience", "/nowhere/x.jsonl"], "cannot write /nowhere/x.jsonl"),
+    ] {
+        let o = muni(&[&["run", p], args].concat());
+        assert!(!o.status.success() && err(&o).contains(why), "{}", err(&o));
+    }
+}
+
 /// An AI that starts with guesses gets better, and no rule is broken on the way.
 #[test]
 fn an_ai_can_practise_and_learn() {
