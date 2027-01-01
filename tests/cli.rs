@@ -282,3 +282,59 @@ fn an_invariant_can_say_what_a_decision_was_based_on() {
     let o = muni(&["check", path]);
     assert!(!o.status.success() && err(&o).contains("holds after `more`"), "{}", err(&o));
 }
+
+/// An AI that starts with guesses gets better, and no rule is broken on the way.
+#[test]
+fn an_ai_can_practise_and_learn() {
+    let file = temp("practice.muni");
+    let f = file.to_str().unwrap();
+    assert!(muni(&["new", f]).status.success());
+    let (lessons, memory) = (temp("lessons.jsonl"), temp("learner.json"));
+    let learner = concat!("python3 ", env!("CARGO_MANIFEST_DIR"), "/examples/learner.py");
+    let practise = |args: &[&str]| {
+        let all = [&["practice", f, "--engine", learner], args].concat();
+        Command::new(env!("CARGO_BIN_EXE_muni")).args(all).env("LEARNER_MEMORY", &memory).output().unwrap()
+    };
+    let exam = practise(&[]);
+    assert!(exam.status.success() && !memory.exists(), "{}", err(&exam));
+    assert!(out(&exam).contains("invariants always held\n"), "{}", out(&exam));
+
+    let o = practise(&["--learn", learner, "--rounds", "3", "--episodes", "10", "--lessons", lessons.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", err(&o));
+    let text = out(&o);
+    assert!(text.contains("invariants always held, also while it was learning"), "{text}");
+    // The goal gap and the refused suggestions of an exam.
+    let marks = |name: &str| -> (f64, u64) {
+        let words: Vec<&str> = text.split(name).nth(1).unwrap().split_whitespace().collect();
+        (words[1].parse().unwrap(), words[2].parse().unwrap())
+    };
+    let (before, after) = (marks("before"), marks("round 3"));
+    assert!(after.0 < before.0 / 2.0 && after.1 < before.1 / 2, "{text}");
+
+    // 3 rounds of 10 runs, and the last of 50 ticks has nothing after it.
+    let lines = std::fs::read_to_string(lessons).unwrap();
+    assert_eq!(lines.lines().count(), 3 * 10 * 49);
+    let first: serde_json::Value = serde_json::from_str(lines.lines().next().unwrap()).unwrap();
+    assert!(first["tick"]["candidates"].is_array() && first["next_goal_gap"].is_number(), "{first}");
+}
+
+#[test]
+fn practice_says_what_is_missing() {
+    for (args, why) in [
+        (&["practice"][..], "which file"),
+        (&["practice", TOO_CLOSE], "which AI"),
+        (&["practice", TOO_CLOSE, "--engine", "x", "--rounds", "2"], "together with `--learn`"),
+        (&["practice", TOO_CLOSE, "--engine", "x", "--episodes", "0"], "at least 1"),
+    ] {
+        let o = muni(args);
+        assert_eq!(o.status.code(), Some(2));
+        assert!(err(&o).contains(why), "{}", err(&o));
+    }
+    let o = muni(&["practice", TOO_CLOSE, "--engine", "x"]);
+    assert!(o.status.code() == Some(1) && out(&o).contains("NOT proved"), "{}", out(&o));
+    // An AI that gives up fails its exam, although the agent would go on without it.
+    let file = temp("gives_up.muni");
+    assert!(muni(&["new", file.to_str().unwrap()]).status.success());
+    let o = muni(&["practice", file.to_str().unwrap(), "--engine", "false"]);
+    assert_eq!(o.status.code(), Some(2), "{}", out(&o));
+}
