@@ -1,6 +1,7 @@
 //! The `muni` command.
 
 mod lsp;
+mod practice;
 mod run;
 
 use muni_compiler::diag::closest;
@@ -15,6 +16,8 @@ muni - check, run and edit Muni programs
 Usage:
   muni check <file>... [--proofs]   Check programs and prove their invariants
   muni run <file> [options]         Run a proven program in a simulated world
+  muni practice <file> --engine <command> [options]
+                                    Test an AI with a proven program, or let it learn from it
   muni new <file>                   Create a small program to start from
   muni intents                      List every intent state
   muni parts [name]                 List the standard library, or show one part
@@ -32,6 +35,14 @@ Options for `muni run`:
   --timeout <ms>       How long the engine may think about one cue (default: 1000)
   --trace <file>       Write everything that happened, one JSON object per tick
   --quiet              Only print the summary
+
+Options for `muni practice`, besides --agent, --engine, --simulator, --timeout and --seed:
+  --episodes <n>       How many runs make one exam (default: 20)
+  --ticks <n>          How long each run is (default: 50)
+  --learn <command>    Called after every round of practice, with the file of lessons as its
+                       last argument. Without it there is one exam and no practice
+  --rounds <n>         How often to practise and learn (default: 5)
+  --lessons <file>     Where the lessons go, one JSON object per tick (default: lessons.jsonl)
 ";
 
 const TEMPLATE: &str = r#"// A robot that keeps its distance from a person.
@@ -81,6 +92,7 @@ fn main() -> ExitCode {
     let result = match args.first().map(String::as_str) {
         Some("check") => check_files(rest),
         Some("run") => run::run(rest),
+        Some("practice") => practice::practice(rest),
         Some("new") => new_file(rest),
         Some("intents") => {
             intents();

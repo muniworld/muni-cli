@@ -98,7 +98,7 @@ fn value_for(agent: &Agent, name: &str, text: &str) -> Result<Rat, String> {
 }
 
 /// Splits a command such as `python3 room.py --outside 5`.
-fn command(option: &str, text: &str) -> Result<(String, Vec<String>), String> {
+pub(crate) fn command(option: &str, text: &str) -> Result<(String, Vec<String>), String> {
     let mut words = text.split_whitespace().map(String::from);
     let program = words.next().ok_or_else(|| format!("`{option}` is empty"))?;
     Ok((program, words.collect()))
@@ -234,21 +234,21 @@ pub fn run(args: &[String]) -> Result<bool, String> {
 }
 
 /// Physics can take a while.
-const SIMULATOR_TIMEOUT: Duration = Duration::from_secs(60);
+pub(crate) const SIMULATOR_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
-struct Totals {
+pub(crate) struct Totals {
     /// One for each agent in each tick.
-    decisions: u64,
-    fallbacks: u64,
+    pub decisions: u64,
+    pub fallbacks: u64,
     /// These count ticks.
-    goals_met: u64,
-    broken: u64,
-    uncovered: u64,
+    pub goals_met: u64,
+    pub broken: u64,
+    pub uncovered: u64,
 }
 
 impl Totals {
-    fn add<'r>(&mut self, records: impl Iterator<Item = &'r TickRecord>, shared: bool) {
+    pub fn add<'r>(&mut self, records: impl Iterator<Item = &'r TickRecord>, shared: bool) {
         let (mut met, mut held, mut covered) = (true, shared, true);
         for r in records {
             self.decisions += 1;

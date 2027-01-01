@@ -61,6 +61,7 @@ Then change a number in the file, such as `1.3m` to `1.2m`, and check it again. 
 | :--- | :--- |
 | `muni check <file>...` | Finds mistakes and proves the invariants. `--proofs` lists every claim |
 | `muni run <file>` | Runs a proven program in a simulated world |
+| `muni practice <file>` | Tests an AI with a proven program, or lets it learn from it |
 | `muni new <file>` | Creates a small program to start from |
 | `muni intents` | Lists every intent state and its meaning |
 | `muni parts [name]` | Lists the [standard library](https://github.com/muniworld/muni/blob/main/spec/standard-library.md), or shows the source of one part |
@@ -79,6 +80,19 @@ muni run greeter.muni --engine "python3 my_engine.py"
 ```
 
 The engine only makes suggestions. If it is wrong, slow or crashes, the invariants still hold.
+
+## Testing and training an AI
+
+`muni practice` gives an engine the same exam every time and says how useful it was: how often the goals were met, and how many of its suggestions were not safe. With `--learn` it also practises between the exams. Each round writes what the engine suggested, what became of it and how near the goal was afterwards to a file of lessons, and then starts your training program with that file.
+
+```bash
+muni practice greeter.muni --engine "python3 examples/learner.py" \
+                           --learn "python3 examples/learner.py"
+```
+
+The [example](examples/learner.py) knows nothing at first. Only allowed actions run, so it can try anything while it learns, and the exam never uses runs from the lessons. An engine can tell them apart by `MUNI_PRACTICE`, which is `1` while it practises, and `MUNI_SEED` is a number for its random choices. `--simulator` works here too, and it also gets a `MUNI_SEED`. That the rules hold is only as true as what the program says about the world.
+
+Muni does not change the weights of a model. That is what your training program does.
 
 ## Using your own simulator
 
