@@ -27,12 +27,12 @@ dependencies = [
 [[package]]
 name = "muni-compiler"
 version = "0.3.3"
-source = "git+https://github.com/muniworld/muni?rev=45b0c034b4df0980a8e5ba671dc5fe8ca03d04d7#45b0c034b4df0980a8e5ba671dc5fe8ca03d04d7"
+source = "git+https://github.com/muniworld/muni?rev=63655909ef7588183582b0990fa4da1716f0d211#63655909ef7588183582b0990fa4da1716f0d211"
 
 [[package]]
 name = "muni-interfaces"
 version = "0.3.3"
-source = "git+https://github.com/muniworld/muni?rev=45b0c034b4df0980a8e5ba671dc5fe8ca03d04d7#45b0c034b4df0980a8e5ba671dc5fe8ca03d04d7"
+source = "git+https://github.com/muniworld/muni?rev=63655909ef7588183582b0990fa4da1716f0d211#63655909ef7588183582b0990fa4da1716f0d211"
 dependencies = [
  "muni-compiler",
  "serde",
@@ -42,7 +42,7 @@ dependencies = [
 [[package]]
 name = "muni-runtime"
 version = "0.3.3"
-source = "git+https://github.com/muniworld/muni?rev=45b0c034b4df0980a8e5ba671dc5fe8ca03d04d7#45b0c034b4df0980a8e5ba671dc5fe8ca03d04d7"
+source = "git+https://github.com/muniworld/muni?rev=63655909ef7588183582b0990fa4da1716f0d211#63655909ef7588183582b0990fa4da1716f0d211"
 dependencies = [
  "muni-compiler",
  "muni-interfaces",

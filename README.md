@@ -69,6 +69,8 @@ Then change a number in the file, such as `1.3m` to `1.2m`, and check it again. 
 
 `muni help` lists the options of `muni run`. The most useful are `--world calm|random|worst`, `--seed` to repeat a run, `--set` for starting values, `--trace` to record every decision as JSON, and `--simulator` to use a world of your own.
 
+`muni run robot.muni --experience robot.jsonl` writes down what was done in which situation, what came of it one tick later, and how often. The file grows from run to run, and [its format](https://github.com/muniworld/muni/blob/main/spec/experience.md) is one JSON object in each line. No decision reads it. If your `--simulator` talks to a real device, add `--from device`, so that nobody takes one for the other later. Such a file can say a lot about the people around the device, so nothing is written unless you ask for it.
+
 The exit code is 0 if everything is fine, 1 if the program has a problem, and 2 if the command could not be carried out.
 
 ## Using your own intuition engine

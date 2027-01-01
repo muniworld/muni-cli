@@ -23,6 +23,8 @@
       "name": "keyword.control.muni",
       "match": "\\b(state|intent|confidence|tick|sense|var|start|fallback|else|when|intend|assert|prefer|requires|and|is|sensed|with|in|drift|from|trials|guard|use|link)\\b"
     },
+    { "name": "keyword.control.muni", "match": "\\bgive or take\\b" },
+    { "name": "keyword.control.muni", "match": "\\babout\\b(?=\\s*[(A-Za-z0-9_])" },
     { "name": "keyword.control.muni", "match": "\\blast\\b(?=\\s+(?!(when|and|assert)\\b)[A-Za-z_])" },
     { "name": "keyword.control.muni", "match": "\\b(relation(?=\\s+\\w+\\s*\\{)|assume(?=\\s+[\\w(-])|size(?=\\([^()]*\\sat\\s)|at(?=\\s+[\\w(-]))" },
     { "name": "keyword.control.muni", "match": "(?<=\\bdrift\\s)(up|down)\\b(?=\\s+[A-Za-z0-9_(])|\\b(up|down)\\b(?=\\s+[0-9(])" },
