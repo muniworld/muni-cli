@@ -298,6 +298,8 @@ fn an_ai_can_practise_and_learn() {
     let exam = practise(&[]);
     assert!(exam.status.success() && !memory.exists(), "{}", err(&exam));
     assert!(out(&exam).contains("invariants always held\n"), "{}", out(&exam));
+    // What the program does without any AI, and with the built-in one.
+    assert!(out(&exam).contains("no AI") && out(&exam).contains("built-in"), "{}", out(&exam));
 
     let o = practise(&["--learn", learner, "--rounds", "3", "--episodes", "10", "--lessons", lessons.to_str().unwrap()]);
     assert!(o.status.success(), "{}", err(&o));
@@ -337,4 +339,38 @@ fn practice_says_what_is_missing() {
     assert!(muni(&["new", file.to_str().unwrap()]).status.success());
     let o = muni(&["practice", file.to_str().unwrap(), "--engine", "false"]);
     assert_eq!(o.status.code(), Some(2), "{}", out(&o));
+}
+
+/// The example for language models, with a server that only pretends to be one.
+#[test]
+fn a_language_model_can_practise() {
+    use std::io::BufRead;
+    let mut server =
+        Command::new("python3").arg("tests/programs/fake_llm.py").stdout(Stdio::piped()).spawn().unwrap();
+    let mut port = String::new();
+    std::io::BufReader::new(server.stdout.take().unwrap()).read_line(&mut port).unwrap();
+    let file = temp("llm.muni");
+    let f = file.to_str().unwrap();
+    assert!(muni(&["new", f]).status.success());
+    let model = concat!("python3 ", env!("CARGO_MANIFEST_DIR"), "/examples/llm.py");
+    let tuning = temp("tuning.jsonl");
+    let o = Command::new(env!("CARGO_BIN_EXE_muni"))
+        .args(["practice", f, "--engine", model, "--learn", model, "--rounds", "2", "--timeout", "20000"])
+        .args(["--lessons", temp("llm.jsonl").to_str().unwrap()])
+        .env("LLM_URL", format!("http://127.0.0.1:{}/v1", port.trim()))
+        .env("LLM_NOTES", temp("notes.json"))
+        .env("LLM_TUNING", &tuning)
+        .env("NO_PROXY", "127.0.0.1")
+        .output();
+    server.kill().unwrap();
+    server.wait().unwrap();
+    let o = o.unwrap();
+    assert!(o.status.success(), "{}", err(&o));
+    let text = out(&o);
+    let gap = |name: &str| -> f64 { text.split(name).nth(1).unwrap().split_whitespace().nth(1).unwrap().parse().unwrap() };
+    assert!(gap("before") == gap("no AI") && gap("round 2") < gap("before") / 2.0, "{text}");
+    for line in std::fs::read_to_string(tuning).unwrap().lines() {
+        let talk: serde_json::Value = serde_json::from_str(line).unwrap();
+        assert_eq!(talk["messages"][2]["role"], "assistant");
+    }
 }
