@@ -6,8 +6,8 @@
 use crate::run::{command, Totals, SIMULATOR_TIMEOUT};
 use muni_compiler::model::Agent;
 use muni_compiler::Report;
-use muni_interfaces::{TickRecord, Verdict, World};
-use muni_runtime::{Disturbance, Executor, ExternalEngine, ExternalWorld, SimWorld};
+use muni_interfaces::{CueQuery, IntuitionLayer, Reading, TickRecord, Verdict, World};
+use muni_runtime::{Disturbance, Executor, ExternalEngine, ExternalWorld, ReferenceLayer, SimWorld};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::time::Duration;
@@ -117,6 +117,25 @@ impl Marks {
     }
 }
 
+/// What the program does on its own, when no cue ever matches.
+struct Silence;
+
+impl IntuitionLayer for Silence {
+    fn name(&self) -> String {
+        "silence".into()
+    }
+    fn read(&mut self, _: &CueQuery) -> Option<Reading> {
+        None
+    }
+}
+
+/// Who takes an exam or practises.
+enum Student {
+    Nobody(Silence),
+    Builtin(ReferenceLayer),
+    Ai(ExternalEngine),
+}
+
 struct School<'a> {
     o: &'a Options,
     report: &'a Report,
@@ -127,18 +146,26 @@ struct School<'a> {
 }
 
 impl School<'_> {
-    /// Runs all episodes with one process of the AI.
-    fn runs(&mut self, round: u64, practice: bool, mut lessons: Option<&mut BufWriter<File>>) -> Result<Marks, String> {
+    /// Starts the AI anew, so that it reads what it has learned.
+    fn ai(&self, round: u64, practice: bool) -> Result<Student, String> {
         // So that an AI can try new things while it practises, and only then.
         std::env::set_var("MUNI_PRACTICE", if practice { "1" } else { "0" });
         std::env::set_var("MUNI_SEED", self.o.seed.wrapping_add(round).to_string());
         let (program, args) = command("--engine", &self.o.engine)?;
-        let mut engine = ExternalEngine::start(&program, &args, self.o.timeout)
-            .map_err(|e| format!("cannot start the engine `{program}`: {e}"))?;
+        ExternalEngine::start(&program, &args, self.o.timeout)
+            .map(Student::Ai)
+            .map_err(|e| format!("cannot start the engine `{program}`: {e}"))
+    }
+    /// The same runs for everyone who takes the exam.
+    fn exam(&mut self, name: &str, student: Student) -> Result<(), String> {
+        self.runs(student, None, None).map(|m| m.show(name))
+    }
+    /// Runs all episodes, as an exam or as the practice of a round.
+    fn runs(&mut self, mut student: Student, practice: Option<u64>, mut lessons: Option<&mut BufWriter<File>>) -> Result<Marks, String> {
         let mut marks = Marks::default();
         for episode in 0..self.o.episodes {
             // Every exam has the same runs. Practice never has those, and never repeats.
-            let number = if practice { round * self.o.episodes + episode } else { episode };
+            let number = practice.map_or(0, |round| round * self.o.episodes) + episode;
             let seed = self.o.seed.wrapping_add(number);
             let mut builtin;
             let mut simulator;
@@ -159,14 +186,21 @@ impl School<'_> {
             let mut ex = Executor::start(self.report, Some(&self.agent.name), world).map_err(|e| e.to_string())?;
             let mut before: Option<TickRecord> = None;
             for _ in 0..self.o.ticks {
-                let r = ex.step(world, &mut engine).map_err(|e| e.to_string())?;
-                if let Some(why) = engine.failure() {
-                    return Err(format!("the engine was stopped: {why}"));
+                let layer: &mut dyn IntuitionLayer = match &mut student {
+                    Student::Nobody(s) => s,
+                    Student::Builtin(s) => s,
+                    Student::Ai(s) => s,
+                };
+                let r = ex.step(world, layer).map_err(|e| e.to_string())?;
+                if let Student::Ai(engine) = &student {
+                    if let Some(why) = engine.failure() {
+                        return Err(format!("the engine was stopped: {why}"));
+                    }
                 }
                 marks.add(&r);
                 if let (Some(out), Some(b)) = (lessons.as_mut(), &before) {
                     // What a suggestion was good for shows one tick later.
-                    let lesson = serde_json::json!({ "round": round, "episode": episode, "tick": b, "next_goal_gap": r.goal_gap });
+                    let lesson = serde_json::json!({ "round": practice, "episode": episode, "tick": b, "next_goal_gap": r.goal_gap });
                     writeln!(out, "{lesson}").map_err(|e| format!("cannot write {}: {e}", self.o.lessons))?;
                 }
                 before = Some(r);
@@ -196,13 +230,18 @@ pub fn practice(args: &[String]) -> Result<bool, String> {
 
     println!("{}: {} runs of {} ticks for each exam", agent.name, o.episodes, o.ticks);
     println!("     exam    goals met   goal gap    refused suggestions   fallback  broken");
-    school.runs(0, false, None)?.show(if o.learn.is_some() { "before" } else { "" });
+    // Without these nobody could tell what the AI adds to the program.
+    school.exam("no AI", Student::Nobody(Silence))?;
+    school.exam("built-in", Student::Builtin(ReferenceLayer))?;
+    let ai = school.ai(0, false)?;
+    school.exam(if o.learn.is_some() { "before" } else { "your AI" }, ai)?;
     if let Some(learn) = &o.learn {
         let (learner, args) = command("--learn", learn)?;
         let cannot = |e: std::io::Error| format!("cannot write {}: {e}", o.lessons);
         let mut lessons = BufWriter::new(File::create(&o.lessons).map_err(cannot)?);
         for round in 1..=o.rounds {
-            school.runs(round, true, Some(&mut lessons))?;
+            let ai = school.ai(round, true)?;
+            school.runs(ai, Some(round), Some(&mut lessons))?;
             lessons.flush().map_err(cannot)?;
             let status = std::process::Command::new(&learner)
                 .args(&args)
@@ -213,7 +252,8 @@ pub fn practice(args: &[String]) -> Result<bool, String> {
             if !status.success() {
                 return Err(format!("`{learn}` failed in round {round}: {status}"));
             }
-            school.runs(round, false, None)?.show(&format!("round {round}"));
+            let ai = school.ai(round, false)?;
+            school.exam(&format!("round {round}"), ai)?;
         }
     }
     let (broken, uncovered) = (school.broken, school.uncovered);

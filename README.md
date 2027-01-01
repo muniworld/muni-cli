@@ -92,7 +92,16 @@ muni practice greeter.muni --engine "python3 examples/learner.py" \
 
 The [example](examples/learner.py) knows nothing at first. Only allowed actions run, so it can try anything while it learns, and the exam never uses runs from the lessons. An engine can tell them apart by `MUNI_PRACTICE`, which is `1` while it practises, and `MUNI_SEED` is a number for its random choices. `--simulator` works here too, and it also gets a `MUNI_SEED`. That the rules hold is only as true as what the program says about the world.
 
-Muni does not change the weights of a model. That is what your training program does.
+Every exam also shows the program without any AI and with the built-in one. If your AI is no better than `no AI`, the program leaves it nothing to decide, or it is better off silent.
+
+For language models there is a [second example](examples/llm.py) that talks to any server with the usual `/chat/completions`:
+
+```bash
+export LLM_URL=http://localhost:11434/v1 LLM_MODEL=llama3.2
+muni practice greeter.muni --timeout 60000 --engine "python3 examples/llm.py" --learn "python3 examples/llm.py"
+```
+
+It learns by reading notes about what worked, and also writes them as example conversations for a program that changes the weights. Muni itself does not do that.
 
 ## Using your own simulator
 
