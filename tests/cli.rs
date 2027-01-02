@@ -236,6 +236,30 @@ fn a_fallback_can_have_an_order() {
     assert!(!o.status.success() && err(&o).contains("no fallback is allowed"), "{}", err(&o));
 }
 
+/// Amounts as near to a wish as is allowed, sensors that are not exact, and one that is late.
+#[test]
+fn what_nobody_knows_for_sure_is_taken_into_account() {
+    for (name, claim, change) in [
+        ("follower", "holds after `walk`", ("distance(self, human) - pace * tick >= 60cm", "distance(self, human) - pace * tick >= 50cm")),
+        ("balance", "`ankle + board <= 7deg` holds after `lean`", ("give or take 0.5deg", "give or take 1.5deg")),
+        ("chip", "`chip <= LIMIT` holds after `run`", ("<= LIMIT - 0.15degC", "<= LIMIT")),
+    ] {
+        let file = format!("tests/programs/{name}.muni");
+        let o = muni(&["check", &file, "--proofs"]);
+        assert!(o.status.success() && out(&o).contains(claim), "{name}: {}{}", out(&o), err(&o));
+        for world in ["worst", "random"] {
+            let o = muni(&["run", &file, "--ticks", "200", "--world", world, "--quiet"]);
+            assert!(o.status.success() && out(&o).contains("invariants always held"), "{name}: {}{}", out(&o), err(&o));
+        }
+        let source = std::fs::read_to_string(&file).unwrap();
+        assert!(source.contains(change.0), "{name}");
+        let changed = temp(&format!("changed_{name}.muni"));
+        std::fs::write(&changed, source.replace(change.0, change.1)).unwrap();
+        let o = muni(&["check", changed.to_str().unwrap()]);
+        assert!(!o.status.success() && err(&o).contains("cannot prove"), "{name}: {}", err(&o));
+    }
+}
+
 /// Two thermometers that belong together, and a drift that depends on the situation.
 const KETTLE: &str = "tests/programs/kettle.muni";
 /// Two fans that shake one bed, in step or against each other.
